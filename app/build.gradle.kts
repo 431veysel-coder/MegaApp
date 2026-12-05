@@ -17,6 +17,19 @@ android {
         vectorDrawables.useSupportLibrary = true
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("mainApp") {
+            dimension = "distribution"
+            applicationId = "com.megaapp.superbrowser"
+        }
+        create("lab") {
+            dimension = "distribution"
+            applicationId = "com.minis.x.lab"
+            versionNameSuffix = "-lab"
+        }
+    }
+
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
