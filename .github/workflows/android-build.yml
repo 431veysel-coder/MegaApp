@@ -60,7 +60,7 @@ jobs:
           # Install NDK
           sdkmanager "ndk;${{ env.NDK_VERSION }}"
           # Set ANDROID_NDK_HOME for Gradle
-          echo "ANDROID_NDK_HOME=$(/usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }})" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=/usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }}" >> "$GITHUB_ENV"
           # Add to PATH
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
           echo "/usr/local/lib/android/sdk/platform-tools" >> $GITHUB_PATH
