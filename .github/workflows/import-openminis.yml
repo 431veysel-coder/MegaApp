@@ -46,8 +46,8 @@ jobs:
         run: |
           set -euo pipefail
           git push target HEAD:refs/heads/import/openminis-main
-          if git lfs version >/dev/null 2>&1; then
-            git lfs push --all target import/openminis-main || true
+          if git lfs ls-files | grep -q .; then
+            git lfs push --all target import/openminis-main
           fi
 
       - name: Report imported revision
