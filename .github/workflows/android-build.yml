@@ -46,7 +46,10 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: 'gradle'
 
-      - name: Setup Android SDK & NDK
+      - name: Setup Android SDK tools
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK & NDK
         run: |
           # Install Android SDK platform and build tools
           sdkmanager "platforms;android-${{ env.ANDROID_SDK_VERSION }}" \
@@ -145,7 +148,9 @@ jobs:
           distribution: 'temurin'
           java-version: ${{ env.JAVA_VERSION }}
           cache: 'gradle'
-      - name: Setup Android SDK
+      - name: Setup Android SDK tools
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK
         run: |
           sdkmanager "platforms;android-${{ env.ANDROID_SDK_VERSION }}" \
                      "build-tools;${{ env.ANDROID_SDK_VERSION }}.0.0" \
@@ -168,7 +173,9 @@ jobs:
           distribution: 'temurin'
           java-version: ${{ env.JAVA_VERSION }}
           cache: 'gradle'
-      - name: Setup Android SDK
+      - name: Setup Android SDK tools
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK
         run: |
           sdkmanager "platforms;android-${{ env.ANDROID_SDK_VERSION }}" \
                      "build-tools;${{ env.ANDROID_SDK_VERSION }}.0.0" \
