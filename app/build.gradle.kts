@@ -27,9 +27,9 @@ android {
         // Release config - set via GitHub Secrets at build time
         create("release") {
             storeFile = file("release.keystore")
-            storePassword = providers.gradleProperty("keystorePassword").orElse("")
-            keyAlias = providers.gradleProperty("keyAlias").orElse("megaapp")
-            keyPassword = providers.gradleProperty("keyPassword").orElse("")
+            storePassword = providers.gradleProperty("keystorePassword").orElse("").get()
+            keyAlias = providers.gradleProperty("keyAlias").orElse("megaapp").get()
+            keyPassword = providers.gradleProperty("keyPassword").orElse("").get()
         }
     }
 
