@@ -7,6 +7,11 @@ import android.os.Handler
 import android.os.Looper
 import com.squareup.moshi.Json
 import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -20,7 +25,7 @@ class MinisBridge(
     private val mainActivity: MainActivity
 ) {
 
-    private val moshi = Moshi.Builder().build()
+    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
     private val scope = CoroutineScope(Dispatchers.IO)
     private val uiHandler = Handler(Looper.getMainLooper())
 
@@ -168,12 +173,13 @@ class MinisBridge(
     @JavascriptInterface
     fun storageGet(key: String, callback: String) {
         scope.launch {
-            // TODO: Implement DataStore read
-            val result = StorageResult(
-                success = false,
-                value = "",
-                error = "Storage not implemented yet"
-            )
+            val result = try {
+                requireValidStorageKey(key)
+                val preferences = (mainActivity.application as MegaAppApplication).dataStore.data.first()
+                StorageResult(success = true, value = preferences[stringPreferencesKey(key)] ?: "", error = "")
+            } catch (e: Exception) {
+                StorageResult(success = false, value = "", error = e.message ?: "Storage read failed")
+            }
             callbackToJs(callback, result)
         }
     }
@@ -181,13 +187,22 @@ class MinisBridge(
     @JavascriptInterface
     fun storageSet(key: String, value: String, callback: String) {
         scope.launch {
-            // TODO: Implement DataStore write
-            val result = StorageResult(
-                success = false,
-                value = "",
-                error = "Storage not implemented yet"
-            )
+            val result = try {
+                requireValidStorageKey(key)
+                require(value.length <= 65536) { "Storage values must be 64 KiB or smaller" }
+                val store = (mainActivity.application as MegaAppApplication).dataStore
+                store.edit { preferences -> preferences[stringPreferencesKey(key)] = value }
+                StorageResult(success = true, value = value, error = "")
+            } catch (e: Exception) {
+                StorageResult(success = false, value = "", error = e.message ?: "Storage write failed")
+            }
             callbackToJs(callback, result)
+        }
+    }
+
+    private fun requireValidStorageKey(key: String) {
+        require(key.matches(Regex("[A-Za-z0-9._-]{1,128}"))) {
+            "Storage key must be 1-128 characters and contain only letters, numbers, dot, underscore or hyphen"
         }
     }
 
