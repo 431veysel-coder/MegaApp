@@ -41,7 +41,21 @@ jobs:
           git submodule status --recursive
           git remote add target "https://x-access-token:${GH_TOKEN}@github.com/${TARGET_REPOSITORY}.git"
 
-      - name: Push source history to isolated import branch
+      - name: Create an isolated source snapshot without workflow files
+        working-directory: source
+        run: |
+          set -euo pipefail
+          SOURCE_SHA="$(git rev-parse HEAD)"
+          git checkout --orphan import/openminis-main
+          rm -rf .github/workflows
+          printf 'repository=https://github.com/431veysel-coder/openminis-custom\nsource_branch=main\nsource_commit=%s\n' "$SOURCE_SHA" > .import-source-revision
+          git add -A
+          git -c user.name="MegaApp Import Bot" -c user.email="actions@users.noreply.github.com" commit -m "Import OpenMinis source snapshot $SOURCE_SHA"
+          echo "Source commit: $SOURCE_SHA"
+          echo "Snapshot commit: $(git rev-parse HEAD)"
+          echo "Workflow files excluded to respect GitHub App workflow permission boundary."
+
+      - name: Push isolated source snapshot
         working-directory: source
         run: |
           set -euo pipefail
@@ -53,5 +67,5 @@ jobs:
       - name: Report imported revision
         working-directory: source
         run: |
-          echo "Imported commit: $(git rev-parse HEAD)"
+          echo "Imported snapshot: $(git rev-parse HEAD)"
           echo "Target branch: https://github.com/431veysel-coder/MegaApp/tree/import/openminis-main"
