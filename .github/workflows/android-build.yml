@@ -48,6 +48,8 @@ jobs:
 
       - name: Setup Android SDK tools
         uses: android-actions/setup-android@v3
+        with:
+          packages: ''
 
       - name: Install Android SDK & NDK
         run: |
@@ -150,6 +152,8 @@ jobs:
           cache: 'gradle'
       - name: Setup Android SDK tools
         uses: android-actions/setup-android@v3
+        with:
+          packages: ''
       - name: Install Android SDK
         run: |
           sdkmanager "platforms;android-${{ env.ANDROID_SDK_VERSION }}" \
@@ -175,6 +179,8 @@ jobs:
           cache: 'gradle'
       - name: Setup Android SDK tools
         uses: android-actions/setup-android@v3
+        with:
+          packages: ''
       - name: Install Android SDK
         run: |
           sdkmanager "platforms;android-${{ env.ANDROID_SDK_VERSION }}" \
