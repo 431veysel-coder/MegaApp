@@ -3,14 +3,14 @@
     <cloud-backup>
         <include domain="sharedpref" path="." />
         <include domain="database" path="." />
-        <include domain="files" path="." />
-        <exclude domain="files" path="cache/" />
-        <exclude domain="files" path="mcp/" />
+        <include domain="file" path="." />
+        <exclude domain="file" path="cache/" />
+        <exclude domain="file" path="mcp/" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="." />
         <include domain="database" path="." />
-        <include domain="files" path="." />
-        <exclude domain="files" path="cache/" />
+        <include domain="file" path="." />
+        <exclude domain="file" path="cache/" />
     </device-transfer>
 </data-extraction-rules>
