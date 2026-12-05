@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Minimal, POSIX-independent Gradle wrapper launcher for Bash.
+# Download and run the pinned Gradle distribution without requiring gradle-wrapper.jar.
 set -euo pipefail
-APP_HOME="$(cd "$(dirname "$0")" && pwd -P)"
-CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
-JAVACMD="${JAVA_HOME:+$JAVA_HOME/bin/}java"
-if [[ -n "${JAVA_HOME:-}" && ! -x "$JAVACMD" ]]; then
-  echo "ERROR: JAVA_HOME is invalid: $JAVA_HOME" >&2
-  exit 1
+GRADLE_VERSION="8.7"
+GRADLE_ROOT="${GRADLE_USER_HOME:-$HOME/.gradle}/megaapp-distributions"
+GRADLE_HOME="$GRADLE_ROOT/gradle-$GRADLE_VERSION"
+if [[ ! -x "$GRADLE_HOME/bin/gradle" ]]; then
+  mkdir -p "$GRADLE_ROOT"
+  ZIP="$GRADLE_ROOT/gradle-$GRADLE_VERSION-bin.zip"
+  if ! command -v curl >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
+    echo "Install curl and unzip, then run this script again." >&2
+    exit 1
+  fi
+  curl --fail --location --retry 3 "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" --output "$ZIP"
+  unzip -q -o "$ZIP" -d "$GRADLE_ROOT"
+  rm -f "$ZIP"
 fi
-if ! command -v "$JAVACMD" >/dev/null 2>&1 && [[ ! -x "$JAVACMD" ]]; then
-  echo "ERROR: Java was not found. Set JAVA_HOME or add java to PATH." >&2
-  exit 1
-fi
-read -r -a JVM_OPTS <<< "${DEFAULT_JVM_OPTS:-} ${JAVA_OPTS:-} ${GRADLE_OPTS:-}"
-exec "$JAVACMD" "${JVM_OPTS[@]}" -classpath "$CLASSPATH" org.gradle.wrapper.GradleWrapperMain "$@"
+exec "$GRADLE_HOME/bin/gradle" "$@"
