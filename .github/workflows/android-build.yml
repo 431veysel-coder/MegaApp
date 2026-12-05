@@ -60,7 +60,7 @@ jobs:
           # Install NDK
           sdkmanager "ndk;${{ env.NDK_VERSION }}"
           # Set ANDROID_NDK_HOME for Gradle
-          echo "ANDROID_NDK_HOME=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -type d | tail -1)" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$(/usr/local/lib/android/sdk/ndk/${{ env.NDK_VERSION }})" >> $GITHUB_ENV
           # Add to PATH
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
           echo "/usr/local/lib/android/sdk/platform-tools" >> $GITHUB_PATH
@@ -106,7 +106,7 @@ jobs:
 
       - name: Build Release APK
         if: matrix.type == 'release'
-        run: gradle :app:assembleRelease --no-daemon -Pabi=${{ matrix.arch }}
+        run: gradle :app:assembleRelease --no-daemon -Pabi=${{ matrix.arch }} -PkeystorePassword="$KEYSTORE_PASSWORD" -PkeyAlias="$KEY_ALIAS" -PkeyPassword="$KEY_PASSWORD"
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -114,7 +114,7 @@ jobs:
 
       - name: Build Release Bundle (AAB)
         if: matrix.type == 'release'
-        run: gradle :app:bundleRelease --no-daemon
+        run: gradle :app:bundleRelease --no-daemon -PkeystorePassword="$KEYSTORE_PASSWORD" -PkeyAlias="$KEY_ALIAS" -PkeyPassword="$KEY_PASSWORD"
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
