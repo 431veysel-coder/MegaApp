@@ -40,7 +40,7 @@ class MinisBridge(
             version = "0.1.0",
             packageName = mainActivity.packageName,
             sdkInt = android.os.Build.VERSION.SDK_INT,
-            webViewVersion = android.webkit.WebView.getWebViewPackageName(mainActivity) ?: "unknown",
+            webViewVersion = if (android.os.Build.VERSION.SDK_INT >= 26) android.webkit.WebView.getCurrentWebViewPackage()?.packageName ?: "unknown" else "unknown",
             error = ""
         )
         callbackToJs(callback, info)
