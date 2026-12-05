@@ -18,7 +18,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
-import androidx.core.view.setOnApplyWindowInsetsListener
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
@@ -43,7 +43,7 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setStatusBarColor(android.graphics.Color.TRANSPARENT)
         window.setNavigationBarColor(android.graphics.Color.TRANSPARENT)
-        window.decorView.setOnApplyWindowInsetsListener { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
             val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
             val sysInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(0, sysInsets.top, 0, sysInsets.bottom)
@@ -72,22 +72,21 @@ class MainActivity : AppCompatActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
-            allowFileAccess = true
-            allowContentAccess = true
-            allowFileAccessFromFileURLs = true
-            allowUniversalAccessFromFileURLs = true
+            allowFileAccess = true // Required only for bundled android_asset content
+            allowContentAccess = false
+            allowFileAccessFromFileURLs = false
+            allowUniversalAccessFromFileURLs = false
 
             // Rendering
             loadWithOverviewMode = true
             useWideViewPort = true
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            javaScriptCanOpenWindowsAutomatically = true
-            supportMultipleWindows = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(false)
+            safeBrowsingEnabled = true
 
             // Caching
             cacheMode = WebSettings.LOAD_DEFAULT
-            setAppCacheEnabled(true)
-            setAppCachePath(cacheDir.absolutePath)
 
             // User agent
             userAgentString = "$userAgentString MegaApp/0.1.0"
@@ -111,7 +110,17 @@ class MainActivity : AppCompatActivity() {
                     handleDeepLink(url)
                     return true
                 }
-                return false
+                if (url.startsWith("file:///android_asset/")) return false
+                if (request.url.scheme == "https" || request.url.scheme == "http") {
+                    try {
+                        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url))
+                    } catch (e: Exception) {
+                        Log.w(tag, "Cannot open external URL: $url", e)
+                    }
+                    return true
+                }
+                Log.w(tag, "Blocked unsupported WebView navigation: $url")
+                return true
             }
 
             override fun onPageFinished(view: WebView, url: String) {
@@ -121,7 +130,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
                 Log.w(tag, "SSL Error: ${error.primaryError} - ${error.url}")
-                handler.proceed() // Allow for localhost/dev
+                handler.cancel()
             }
         }
 
@@ -133,7 +142,8 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
-                request.grant(request.resources)
+                // Native permission flows must be implemented before granting web permissions.
+                request.deny()
             }
 
             override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -142,11 +152,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Add JavaScript Interface
-        minisBridge = MinisBridge(wv, this)
-        wv.addJavascriptInterface(minisBridge, "minis")
+        val bridge = MinisBridge(wv, this)
+        minisBridge = bridge
+        wv.addJavascriptInterface(bridge, "minis")
 
         // Cookie manager
-        CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false)
 
         webView = wv
         setContentView(wv)

@@ -2,7 +2,7 @@
 <full-backup-content>
     <include domain="sharedpref" path="." />
     <include domain="database" path="." />
-    <include domain="files" path="." />
-    <exclude domain="files" path="cache/" />
-    <exclude domain="files" path="mcp/" />
+    <include domain="file" path="." />
+    <exclude domain="file" path="cache/" />
+    <exclude domain="file" path="mcp/" />
 </full-backup-content>

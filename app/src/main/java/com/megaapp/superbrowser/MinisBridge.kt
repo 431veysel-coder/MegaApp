@@ -7,6 +7,11 @@ import android.os.Handler
 import android.os.Looper
 import com.squareup.moshi.Json
 import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -20,38 +25,42 @@ class MinisBridge(
     private val mainActivity: MainActivity
 ) {
 
-    private val moshi = Moshi.Builder().build()
+    private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
     private val scope = CoroutineScope(Dispatchers.IO)
     private val uiHandler = Handler(Looper.getMainLooper())
 
     // ===== BASE METHODS =====
 
     @JavascriptInterface
-    fun ping(): String {
+    fun ping(callback: String) {
         Log.d("MinisBridge", "ping() called from JS")
-        return "pong"
+        callbackToJs(callback, BridgeResult(success = true, data = "pong", error = ""))
     }
 
     @JavascriptInterface
-    fun getAppInfo(): String {
-        return moshi.adapter(AppInfo::class.java).toJson(AppInfo(
+    fun getAppInfo(callback: String) {
+        val info = AppInfo(
+            success = true,
             name = "MegaApp SuperBrowser",
             version = "0.1.0",
             packageName = mainActivity.packageName,
             sdkInt = android.os.Build.VERSION.SDK_INT,
-            webViewVersion = android.webkit.WebView.getWebViewPackageName(mainActivity) ?: "unknown"
-        ))
+            webViewVersion = if (android.os.Build.VERSION.SDK_INT >= 26) android.webkit.WebView.getCurrentWebViewPackage()?.packageName ?: "unknown" else "unknown",
+            error = ""
+        )
+        callbackToJs(callback, info)
     }
 
     @JavascriptInterface
-    fun showToast(message: String) {
+    fun showToast(message: String, callback: String) {
         uiHandler.post {
             android.widget.Toast.makeText(mainActivity, message, android.widget.Toast.LENGTH_SHORT).show()
+            callbackToJs(callback, BridgeResult(success = true, data = "shown", error = ""))
         }
     }
 
     @JavascriptInterface
-    fun log(level: String, message: String) {
+    fun log(level: String, message: String, callback: String) {
         when (level.lowercase()) {
             "d", "debug" -> Log.d("MegaApp-JS", message)
             "i", "info" -> Log.i("MegaApp-JS", message)
@@ -59,6 +68,7 @@ class MinisBridge(
             "e", "error" -> Log.e("MegaApp-JS", message)
             else -> Log.v("MegaApp-JS", message)
         }
+        callbackToJs(callback, BridgeResult(success = true, data = "logged", error = ""))
     }
 
     // ===== TERMUX METHODS (Phase 1+) =====
@@ -122,16 +132,10 @@ class MinisBridge(
     @JavascriptInterface
     fun mcpListServers(callback: String) {
         scope.launch {
-            val servers = listOf(
-                "model-router", "budget-optimizer", "eval-harness", "local-model-manager",
-                "graph-db", "vector_db", "digital-storage", "web-researcher",
-                "free-model-system", "visual-memory", "multi-personality",
-                "unified-orchestrator", "graphrag-engine", "hybrid-memory"
-            )
             val result = McpServersResult(
-                success = true,
-                servers = servers,
-                error = ""
+                success = false,
+                servers = emptyList(),
+                error = "No MCP servers are configured. The MCP runtime is not implemented yet."
             )
             callbackToJs(callback, result)
         }
@@ -155,15 +159,10 @@ class MinisBridge(
     @JavascriptInterface
     fun aiListModels(callback: String) {
         scope.launch {
-            val models = listOf(
-                "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.7-flash",
-                "gpt-4o", "gpt-4o-mini", "claude-3.5-sonnet", "deepseek-v3",
-                "llama-3.3-70b-groq", "qwen-2.5-72b"
-            )
             val result = AiModelsResult(
-                success = true,
-                models = models,
-                error = ""
+                success = false,
+                models = emptyList(),
+                error = "No AI providers are configured. Provider discovery is not implemented yet."
             )
             callbackToJs(callback, result)
         }
@@ -174,12 +173,13 @@ class MinisBridge(
     @JavascriptInterface
     fun storageGet(key: String, callback: String) {
         scope.launch {
-            // TODO: Implement DataStore read
-            val result = StorageResult(
-                success = false,
-                value = "",
-                error = "Storage not implemented yet"
-            )
+            val result = try {
+                requireValidStorageKey(key)
+                val preferences = (mainActivity.application as MegaAppApplication).dataStore.data.first()
+                StorageResult(success = true, value = preferences[stringPreferencesKey(key)] ?: "", error = "")
+            } catch (e: Exception) {
+                StorageResult(success = false, value = "", error = e.message ?: "Storage read failed")
+            }
             callbackToJs(callback, result)
         }
     }
@@ -187,20 +187,35 @@ class MinisBridge(
     @JavascriptInterface
     fun storageSet(key: String, value: String, callback: String) {
         scope.launch {
-            // TODO: Implement DataStore write
-            val result = StorageResult(
-                success = false,
-                value = "",
-                error = "Storage not implemented yet"
-            )
+            val result = try {
+                requireValidStorageKey(key)
+                require(value.length <= 65536) { "Storage values must be 64 KiB or smaller" }
+                val store = (mainActivity.application as MegaAppApplication).dataStore
+                store.edit { preferences -> preferences[stringPreferencesKey(key)] = value }
+                StorageResult(success = true, value = value, error = "")
+            } catch (e: Exception) {
+                StorageResult(success = false, value = "", error = e.message ?: "Storage write failed")
+            }
             callbackToJs(callback, result)
+        }
+    }
+
+    private fun requireValidStorageKey(key: String) {
+        require(key.matches(Regex("[A-Za-z0-9._-]{1,128}"))) {
+            "Storage key must be 1-128 characters and contain only letters, numbers, dot, underscore or hyphen"
         }
     }
 
     // ===== HELPER METHODS =====
 
     private fun <T> callbackToJs(callbackName: String, result: T) {
-        val json = moshi.adapter(result::class.java).toJson(result)
+        // Only accept callback identifiers generated by the bundled JavaScript bridge.
+        if (!callbackName.matches(Regex("cb_[A-Za-z0-9_]+"))) {
+            Log.w("MinisBridge", "Rejected invalid JS callback identifier")
+            return
+        }
+        val value = requireNotNull(result) { "Bridge result cannot be null" }
+        val json = moshi.adapter(value.javaClass).toJson(value)
         uiHandler.post {
             webView.evaluateJavascript("window.minis.$callbackName($json)", null)
         }
@@ -208,12 +223,20 @@ class MinisBridge(
 
     // ===== DATA CLASSES =====
 
+    data class BridgeResult(
+        @Json(name = "success") val success: Boolean,
+        @Json(name = "data") val data: String,
+        @Json(name = "error") val error: String
+    )
+
     data class AppInfo(
+        @Json(name = "success") val success: Boolean,
         @Json(name = "name") val name: String,
         @Json(name = "version") val version: String,
         @Json(name = "packageName") val packageName: String,
         @Json(name = "sdkInt") val sdkInt: Int,
-        @Json(name = "webViewVersion") val webViewVersion: String
+        @Json(name = "webViewVersion") val webViewVersion: String,
+        @Json(name = "error") val error: String
     )
 
     data class TermuxResult(

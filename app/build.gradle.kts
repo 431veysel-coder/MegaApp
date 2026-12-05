@@ -17,8 +17,21 @@ android {
         vectorDrawables.useSupportLibrary = true
     }
 
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("mainApp") {
+            dimension = "distribution"
+            applicationId = "com.megaapp.superbrowser"
+        }
+        create("lab") {
+            dimension = "distribution"
+            applicationId = "com.minis.x.lab"
+            versionNameSuffix = "-lab"
+        }
+    }
+
     signingConfigs {
-        create("debug") {
+        getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
@@ -27,9 +40,9 @@ android {
         // Release config - set via GitHub Secrets at build time
         create("release") {
             storeFile = file("release.keystore")
-            storePassword = providers.gradleProperty("keystorePassword").orElse("")
-            keyAlias = providers.gradleProperty("keyAlias").orElse("megaapp")
-            keyPassword = providers.gradleProperty("keyPassword").orElse("")
+            storePassword = providers.gradleProperty("keystorePassword").orElse("").get()
+            keyAlias = providers.gradleProperty("keyAlias").orElse("megaapp").get()
+            keyPassword = providers.gradleProperty("keyPassword").orElse("").get()
         }
     }
 
@@ -69,6 +82,10 @@ android {
 
 dependencies {
     // Core Android
+    // Android UI compatibility used by MainActivity and Theme.MegaApp
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     implementation("androidx.activity:activity-compose:1.8.2")
