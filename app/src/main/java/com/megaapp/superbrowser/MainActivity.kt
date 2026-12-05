@@ -18,7 +18,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
-import androidx.core.view.setOnApplyWindowInsetsListener
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
@@ -43,7 +43,7 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.setStatusBarColor(android.graphics.Color.TRANSPARENT)
         window.setNavigationBarColor(android.graphics.Color.TRANSPARENT)
-        window.decorView.setOnApplyWindowInsetsListener { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, insets ->
             val imeInsets = insets.getInsets(WindowInsetsCompat.Type.ime())
             val sysInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(0, sysInsets.top, 0, sysInsets.bottom)
@@ -82,7 +82,7 @@ class MainActivity : AppCompatActivity() {
             useWideViewPort = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             javaScriptCanOpenWindowsAutomatically = false
-            supportMultipleWindows = false
+            setSupportMultipleWindows(false)
             safeBrowsingEnabled = true
 
             // Caching
@@ -152,8 +152,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Add JavaScript Interface
-        minisBridge = MinisBridge(wv, this)
-        wv.addJavascriptInterface(minisBridge, "minis")
+        val bridge = MinisBridge(wv, this)
+        minisBridge = bridge
+        wv.addJavascriptInterface(bridge, "minis")
 
         // Cookie manager
         CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false)
