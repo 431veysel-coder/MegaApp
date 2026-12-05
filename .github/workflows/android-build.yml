@@ -205,4 +205,4 @@ jobs:
           echo "/usr/local/lib/android/sdk/build-tools/$(ls /usr/local/lib/android/sdk/build-tools | tail -1)" >> $GITHUB_PATH
       - name: Accept Android Licenses
         run: yes | sdkmanager --licenses || true
-      - run: gradle :app:dependencies --configuration releaseRuntimeClasspath --no-daemon
+      - run: gradle :app:dependencies --configuration labReleaseRuntimeClasspath --no-daemon
