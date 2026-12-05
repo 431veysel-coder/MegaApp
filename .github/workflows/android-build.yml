@@ -18,7 +18,7 @@ on:
 env:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.parallel=true -Dorg.gradle.caching=true"
   JAVA_VERSION: "17"
-  GRADLE_VERSION: "8.5"
+  GRADLE_VERSION: "8.7"
   ANDROID_SDK_VERSION: "35"
   NDK_VERSION: "26.1.10909125"
 
@@ -102,11 +102,11 @@ jobs:
 
       - name: Build Debug APK
         if: matrix.type == 'debug'
-        run: gradle :app:assembleDebug --no-daemon -Pabi=${{ matrix.arch }}
+        run: ./gradlew :app:assembleDebug --no-daemon -Pabi=${{ matrix.arch }}
 
       - name: Build Release APK
         if: matrix.type == 'release'
-        run: gradle :app:assembleRelease --no-daemon -Pabi=${{ matrix.arch }} -PkeystorePassword="$KEYSTORE_PASSWORD" -PkeyAlias="$KEY_ALIAS" -PkeyPassword="$KEY_PASSWORD"
+        run: ./gradlew :app:assembleRelease --no-daemon -Pabi=${{ matrix.arch }} -PkeystorePassword="$KEYSTORE_PASSWORD" -PkeyAlias="$KEY_ALIAS" -PkeyPassword="$KEY_PASSWORD"
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -114,7 +114,7 @@ jobs:
 
       - name: Build Release Bundle (AAB)
         if: matrix.type == 'release'
-        run: gradle :app:bundleRelease --no-daemon -PkeystorePassword="$KEYSTORE_PASSWORD" -PkeyAlias="$KEY_ALIAS" -PkeyPassword="$KEY_PASSWORD"
+        run: ./gradlew :app:bundleRelease --no-daemon -PkeystorePassword="$KEYSTORE_PASSWORD" -PkeyAlias="$KEY_ALIAS" -PkeyPassword="$KEY_PASSWORD"
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -164,8 +164,8 @@ jobs:
           echo "/usr/local/lib/android/sdk/build-tools/$(ls /usr/local/lib/android/sdk/build-tools | tail -1)" >> $GITHUB_PATH
       - name: Accept Android Licenses
         run: yes | sdkmanager --licenses
-      - run: gradle :app:lintDebug --no-daemon
-      - run: gradle :app:testDebugUnitTest --no-daemon
+      - run: ./gradlew :app:lintDebug --no-daemon
+      - run: ./gradlew :app:testDebugUnitTest --no-daemon
 
   dependency-check:
     name: Dependency Check
@@ -191,4 +191,4 @@ jobs:
           echo "/usr/local/lib/android/sdk/build-tools/$(ls /usr/local/lib/android/sdk/build-tools | tail -1)" >> $GITHUB_PATH
       - name: Accept Android Licenses
         run: yes | sdkmanager --licenses
-      - run: gradle :app:dependencies --configuration releaseRuntimeClasspath --no-daemon
+      - run: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon
