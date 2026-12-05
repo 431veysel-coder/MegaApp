@@ -1,0 +1,57 @@
+name: Import OpenMinis source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-openminis-main
+  cancel-in-progress: false
+
+jobs:
+  import-source:
+    name: Copy source main into a separate import branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest source with full history and submodules
+        uses: actions/checkout@v4
+        with:
+          repository: 431veysel-coder/openminis-custom
+          ref: main
+          path: source
+          fetch-depth: 0
+          submodules: recursive
+          lfs: true
+          persist-credentials: false
+
+      - name: Verify source and prepare target remote
+        working-directory: source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$TARGET_REPOSITORY" = "431veysel-coder/MegaApp"
+          test "$(git remote get-url origin)" = "https://github.com/431veysel-coder/openminis-custom"
+          git status --short
+          echo "Source commit: $(git rev-parse HEAD)"
+          echo "Source branch: $(git branch --show-current)"
+          git submodule status --recursive
+          git remote add target "https://x-access-token:${GH_TOKEN}@github.com/${TARGET_REPOSITORY}.git"
+
+      - name: Push source history to isolated import branch
+        working-directory: source
+        run: |
+          set -euo pipefail
+          git push target HEAD:refs/heads/import/openminis-main
+          if git lfs version >/dev/null 2>&1; then
+            git lfs push --all target import/openminis-main || true
+          fi
+
+      - name: Report imported revision
+        working-directory: source
+        run: |
+          echo "Imported commit: $(git rev-parse HEAD)"
+          echo "Target branch: https://github.com/431veysel-coder/MegaApp/tree/import/openminis-main"
