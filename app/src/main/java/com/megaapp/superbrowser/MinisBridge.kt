@@ -214,7 +214,8 @@ class MinisBridge(
             Log.w("MinisBridge", "Rejected invalid JS callback identifier")
             return
         }
-        val json = moshi.adapter(result::class.java).toJson(result)
+        val value = requireNotNull(result) { "Bridge result cannot be null" }
+        val json = moshi.adapter(value.javaClass).toJson(value)
         uiHandler.post {
             webView.evaluateJavascript("window.minis.$callbackName($json)", null)
         }
