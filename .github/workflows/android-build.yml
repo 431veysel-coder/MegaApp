@@ -173,8 +173,8 @@ jobs:
           echo "/usr/local/lib/android/sdk/build-tools/$(ls /usr/local/lib/android/sdk/build-tools | tail -1)" >> $GITHUB_PATH
       - name: Accept Android Licenses
         run: yes | sdkmanager --licenses || true
-      - run: gradle :app:lintDebug --no-daemon
-      - run: gradle :app:testDebugUnitTest --no-daemon
+      - run: gradle :app:lintLabDebug :app:lintMainAppDebug --no-daemon
+      - run: gradle :app:testLabDebugUnitTest :app:testMainAppDebugUnitTest --no-daemon
 
   dependency-check:
     name: Dependency Check
