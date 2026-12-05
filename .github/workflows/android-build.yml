@@ -2,7 +2,7 @@ name: Android Build
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, 'ai/**']
     tags: ['v*']
   pull_request:
     branches: [main]
