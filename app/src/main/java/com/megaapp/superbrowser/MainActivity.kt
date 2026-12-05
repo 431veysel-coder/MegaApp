@@ -72,22 +72,21 @@ class MainActivity : AppCompatActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
-            allowFileAccess = true
-            allowContentAccess = true
-            allowFileAccessFromFileURLs = true
-            allowUniversalAccessFromFileURLs = true
+            allowFileAccess = true // Required only for bundled android_asset content
+            allowContentAccess = false
+            allowFileAccessFromFileURLs = false
+            allowUniversalAccessFromFileURLs = false
 
             // Rendering
             loadWithOverviewMode = true
             useWideViewPort = true
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            javaScriptCanOpenWindowsAutomatically = true
-            supportMultipleWindows = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            javaScriptCanOpenWindowsAutomatically = false
+            supportMultipleWindows = false
+            safeBrowsingEnabled = true
 
             // Caching
             cacheMode = WebSettings.LOAD_DEFAULT
-            setAppCacheEnabled(true)
-            setAppCachePath(cacheDir.absolutePath)
 
             // User agent
             userAgentString = "$userAgentString MegaApp/0.1.0"
@@ -111,7 +110,17 @@ class MainActivity : AppCompatActivity() {
                     handleDeepLink(url)
                     return true
                 }
-                return false
+                if (url.startsWith("file:///android_asset/")) return false
+                if (request.url.scheme == "https" || request.url.scheme == "http") {
+                    try {
+                        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request.url))
+                    } catch (e: Exception) {
+                        Log.w(tag, "Cannot open external URL: $url", e)
+                    }
+                    return true
+                }
+                Log.w(tag, "Blocked unsupported WebView navigation: $url")
+                return true
             }
 
             override fun onPageFinished(view: WebView, url: String) {
@@ -121,7 +130,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
                 Log.w(tag, "SSL Error: ${error.primaryError} - ${error.url}")
-                handler.proceed() // Allow for localhost/dev
+                handler.cancel()
             }
         }
 
@@ -133,7 +142,8 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onPermissionRequest(request: android.webkit.PermissionRequest) {
-                request.grant(request.resources)
+                // Native permission flows must be implemented before granting web permissions.
+                request.deny()
             }
 
             override fun onProgressChanged(view: WebView, newProgress: Int) {
@@ -146,7 +156,7 @@ class MainActivity : AppCompatActivity() {
         wv.addJavascriptInterface(minisBridge, "minis")
 
         // Cookie manager
-        CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false)
 
         webView = wv
         setContentView(wv)
